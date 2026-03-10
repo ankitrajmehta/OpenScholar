@@ -7,6 +7,7 @@ import './styles/components.css';
 import './styles/pages.css';
 
 import { registerRoute, initRouter, navigate } from './router.js';
+import { api } from './data/api.js';
 import { renderNavbar, bindNavbarEvents } from './components/navbar.js';
 import { renderSidebar } from './components/sidebar.js';
 import { refreshIcons } from './icons.js';
@@ -55,10 +56,11 @@ const fullPageRoutes = ['/', '/public-dashboard'];
 
 function onRoleChange(role) {
     currentRole = role;
+    api.setRole(role);
     navigate(roleDefaultRoutes[role]);
 }
 
-function renderPage(route) {
+async function renderPage(route) {
     const role = getRoleFromRoute(route);
     currentRole = role;
     const isFullPage = fullPageRoutes.includes(route);
@@ -67,11 +69,12 @@ function renderPage(route) {
         if (route === '/') {
             app.innerHTML = renderNavbar(currentRole, onRoleChange, true) + renderLanding();
         } else if (route === '/public-dashboard') {
+            const dashboardContent = await renderPublicDashboard();
             app.innerHTML = `
                 ${renderNavbar(currentRole, onRoleChange, false)}
                 <div style="padding-top: var(--navbar-height);">
                     <div class="main-content no-sidebar">
-                        ${renderPublicDashboard()}
+                        ${dashboardContent}
                     </div>
                 </div>
             `;
@@ -82,53 +85,53 @@ function renderPage(route) {
 
         switch (route) {
             case '/donor/browse':
-                pageContent = renderDonorBrowse();
+                pageContent = await renderDonorBrowse();
                 afterRender = bindDonorBrowseEvents;
                 break;
             case '/donor/donate':
-                pageContent = renderDonate();
+                pageContent = await renderDonate();
                 afterRender = bindDonateEvents;
                 break;
             case '/donor/track':
-                pageContent = renderDonorTrack();
+                pageContent = await renderDonorTrack();
                 break;
             case '/ngo/dashboard':
-                pageContent = renderNGODashboard();
+                pageContent = await renderNGODashboard();
                 break;
             case '/ngo/programs':
-                pageContent = renderNGOPrograms();
+                pageContent = await renderNGOPrograms();
                 afterRender = bindNGOProgramsEvents;
                 break;
             case '/ngo/students':
-                pageContent = renderNGOStudents();
+                pageContent = await renderNGOStudents();
                 afterRender = bindNGOStudentsEvents;
                 break;
             case '/ngo/invoices':
-                pageContent = renderNGOInvoices();
+                pageContent = await renderNGOInvoices();
                 afterRender = bindNGOInvoicesEvents;
                 break;
             case '/ngo/allocation':
-                pageContent = renderNGOAllocation();
+                pageContent = await renderNGOAllocation();
                 break;
             case '/admin/dashboard':
-                pageContent = renderAdminDashboard();
+                pageContent = await renderAdminDashboard();
                 break;
             case '/admin/verify':
-                pageContent = renderVerifyNGOs();
+                pageContent = await renderVerifyNGOs();
                 afterRender = bindVerifyNGOsEvents;
                 break;
             case '/admin/blacklist':
-                pageContent = renderBlacklist();
+                pageContent = await renderBlacklist();
                 break;
             case '/student/apply':
-                pageContent = renderStudentApply();
+                pageContent = await renderStudentApply();
                 afterRender = bindStudentApplyEvents;
                 break;
             case '/school/register':
                 pageContent = renderSchoolRegister();
                 break;
             case '/school/invoices':
-                pageContent = renderSchoolInvoices();
+                pageContent = await renderSchoolInvoices();
                 afterRender = bindSchoolInvoicesEvents;
                 break;
             default:
@@ -169,7 +172,7 @@ const allRoutes = [
 ];
 
 allRoutes.forEach(route => {
-    registerRoute(route, () => renderPage(route));
+    registerRoute(route, async () => renderPage(route));
 });
 
 initRouter();

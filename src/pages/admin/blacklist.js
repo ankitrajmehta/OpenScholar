@@ -2,10 +2,12 @@
 // OpenScholar — System Admin: Blacklist
 // ========================================
 
-import { ngos, students } from '../../data/mock.js';
+import { getAdminNGOs, getBlacklist } from '../../data/mock.js';
 import { icon } from '../../icons.js';
 
-export function renderBlacklist() {
+export async function renderBlacklist() {
+  const blacklisted = await getBlacklist();
+
   return `
     <div class="page-header animate-fade-in">
       <h1>Blacklist Management</h1>
@@ -28,24 +30,31 @@ export function renderBlacklist() {
     <div class="card animate-fade-in-up" style="margin-bottom: var(--space-8);">
       <h2 style="font-size: var(--font-xl); font-weight: 700; margin-bottom: var(--space-5);">Blacklisted Accounts</h2>
       <div style="display: flex; flex-direction: column; gap: var(--space-4);">
-        <div style="padding: var(--space-5); border: 1px solid var(--red-100); border-radius: var(--radius-md); background: var(--red-50);">
-          <div style="display: flex; align-items: center; justify-content: space-between;">
-            <div style="display: flex; align-items: center; gap: var(--space-3);">
-              <div class="table-avatar" style="background: var(--red-500); color: white;">${icon('building-2', 18)}</div>
-              <div>
-                <strong>Learn & Grow Trust</strong>
-                <span class="badge badge-rejected" style="margin-left: var(--space-2);">${icon('ban', 10)} Rejected</span>
-                <div style="font-size: var(--font-xs); color: var(--text-tertiary);">${icon('map-pin', 12)} Chitwan, Nepal · NGO Account</div>
+        ${blacklisted.length === 0 ? `
+          <div class="empty-state">
+            ${icon('check-circle', 48)}
+            <h3>No Blacklisted Accounts</h3>
+            <p>There are no accounts on the blacklist</p>
+          </div>
+        ` : blacklisted.map(item => `
+          <div style="padding: var(--space-5); border: 1px solid var(--red-100); border-radius: var(--radius-md); background: var(--red-50);">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <div style="display: flex; align-items: center; gap: var(--space-3);">
+                <div class="table-avatar" style="background: var(--red-500); color: white;">${icon('building-2', 18)}</div>
+                <div>
+                  <strong>${item.name || 'Unknown'}</strong>
+                  <span class="badge badge-rejected" style="margin-left: var(--space-2);">${icon('ban', 10)} Blacklisted</span>
+                  <div style="font-size: var(--font-xs); color: var(--text-tertiary);">${icon('map-pin', 12)} ${item.location || 'N/A'} · ${item.type || 'Account'}</div>
+                </div>
               </div>
+              <button class="btn btn-secondary btn-sm">${icon('check-circle', 14)} Unblacklist</button>
             </div>
-            <button class="btn btn-secondary btn-sm">${icon('check-circle', 14)} Unblacklist</button>
+            <div style="margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--red-100);">
+              <div style="font-size: var(--font-xs); color: var(--text-tertiary); margin-bottom: var(--space-1);">Reason for blacklisting:</div>
+              <p style="font-size: var(--font-sm); color: var(--text-secondary);">${item.reason || 'No reason provided'}</p>
+            </div>
           </div>
-          <div style="margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--red-100);">
-            <div style="font-size: var(--font-xs); color: var(--text-tertiary); margin-bottom: var(--space-1);">Reason for blacklisting:</div>
-            <p style="font-size: var(--font-sm); color: var(--text-secondary);">Incomplete registration documents. Tax clearance document expired and company registration not verified by authorities.</p>
-            <div style="font-size: var(--font-xs); color: var(--text-tertiary); margin-top: var(--space-2);">${icon('calendar', 12)} Blacklisted on: Jan 22, 2025 by Admin</div>
-          </div>
-        </div>
+        `).join('')}
       </div>
     </div>
 

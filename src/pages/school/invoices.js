@@ -2,14 +2,18 @@
 // OpenScholar — School: Invoices
 // ========================================
 
-import { invoices as allInvoices, programs, ngos } from '../../data/mock.js';
+import { getSchoolInvoices, getPrograms, getNGOs } from '../../data/mock.js';
 import { icon } from '../../icons.js';
 
-export function renderSchoolInvoices() {
-  const myInvoices = allInvoices.filter(i => i.schoolId === 'school-1');
-  const totalInvoiced = myInvoices.reduce((a, i) => a + i.amount, 0);
-  const approved = myInvoices.filter(i => i.status === 'approved');
-  const pending = myInvoices.filter(i => i.status === 'pending');
+export async function renderSchoolInvoices() {
+  // API returns role-scoped data - no need to filter by school-1
+  const invoices = await getSchoolInvoices();
+  const programs = await getPrograms();
+  const ngos = await getNGOs();
+  
+  const totalInvoiced = invoices.reduce((a, i) => a + i.amount, 0);
+  const approved = invoices.filter(i => i.status === 'approved');
+  const pending = invoices.filter(i => i.status === 'pending');
 
   return `
     <div class="page-header animate-fade-in">
@@ -49,14 +53,20 @@ export function renderSchoolInvoices() {
       <table class="data-table">
         <thead><tr><th>Invoice</th><th>NGO / Program</th><th>Category</th><th>Amount</th><th>Submitted</th><th>Status</th></tr></thead>
         <tbody>
-          ${myInvoices.map(inv => {
+          ${invoices.length === 0 ? `
+            <tr>
+              <td colspan="6" style="text-align: center; padding: var(--space-8); color: var(--text-secondary);">
+                No invoices submitted yet
+              </td>
+            </tr>
+          ` : invoices.map(inv => {
     const ngo = ngos.find(n => n.id === inv.ngoId);
     const prog = programs.find(p => p.id === inv.programId);
     return `
               <tr>
                 <td>
                   <strong style="font-size: var(--font-sm);">#${inv.id.toUpperCase()}</strong>
-                  <div style="font-size: var(--font-xs); color: var(--text-tertiary);">${inv.items.length} line items</div>
+                  <div style="font-size: var(--font-xs); color: var(--text-tertiary);">${(inv.items || []).length} line items</div>
                 </td>
                 <td>
                   <div style="font-size: var(--font-sm); font-weight: 500;">${ngo?.name || 'N/A'}</div>

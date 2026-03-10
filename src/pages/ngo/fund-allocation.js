@@ -2,14 +2,16 @@
 // OpenScholar — NGO: Fund Allocation
 // ========================================
 
-import { programs, students } from '../../data/mock.js';
+import { getNGOPrograms, getNGOStudents } from '../../data/mock.js';
 import { icon } from '../../icons.js';
 
-export function renderNGOAllocation() {
-  const myPrograms = programs.filter(p => p.ngoId === 'ngo-1');
-  const myStudents = students.filter(s => s.ngoId === 'ngo-1');
-  const totalBudget = myPrograms.reduce((a, p) => a + p.totalBudget, 0);
-  const totalAllocated = myPrograms.reduce((a, p) => a + p.allocated, 0);
+export async function renderNGOAllocation() {
+  // API returns role-scoped data - no need to filter by ngo-1
+  const programs = await getNGOPrograms();
+  const students = await getNGOStudents();
+  
+  const totalBudget = programs.reduce((a, p) => a + (p.totalBudget || 0), 0);
+  const totalAllocated = programs.reduce((a, p) => a + (p.allocated || 0), 0);
   const unallocated = totalBudget - totalAllocated;
 
   return `
@@ -45,8 +47,14 @@ export function renderNGOAllocation() {
     <!-- Program Allocations -->
     <div class="card animate-fade-in-up" style="margin-bottom: var(--space-8);">
       <h2 style="font-size: var(--font-xl); font-weight: 700; margin-bottom: var(--space-6);">Program Budgets</h2>
-      ${myPrograms.map(p => {
-    const pct = ((p.allocated / p.totalBudget) * 100).toFixed(0);
+      ${programs.length === 0 ? `
+        <div class="empty-state">
+          ${icon('folder-open', 48)}
+          <h3>No Programs Yet</h3>
+          <p>Create programs to start allocating funds</p>
+        </div>
+      ` : programs.map(p => {
+    const pct = p.totalBudget ? ((p.allocated / p.totalBudget) * 100).toFixed(0) : 0;
     return `
           <div style="margin-bottom: var(--space-6); padding-bottom: var(--space-5); border-bottom: 1px solid var(--border-light);">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-3);">
@@ -54,7 +62,7 @@ export function renderNGOAllocation() {
                 <strong style="font-size: var(--font-base);">${p.name}</strong>
                 <span class="badge badge-${p.status === 'active' ? 'active' : 'completed'}" style="margin-left: var(--space-2);">${p.status}</span>
               </div>
-              <span style="font-size: var(--font-sm); font-weight: 600;">$${p.allocated.toLocaleString()} / $${p.totalBudget.toLocaleString()}</span>
+              <span style="font-size: var(--font-sm); font-weight: 600;">$${(p.allocated || 0).toLocaleString()} / $${(p.totalBudget || 0).toLocaleString()}</span>
             </div>
             <div class="progress-bar" style="margin-bottom: var(--space-3);">
               <div class="progress-bar-fill emerald" style="width: ${pct}%;"></div>
@@ -78,8 +86,13 @@ export function renderNGOAllocation() {
         <table class="data-table">
           <thead><tr><th>Student</th><th>Program</th><th>Total Received</th><th>Wallet Balance</th><th>Actions</th></tr></thead>
           <tbody>
-            ${myStudents.map(s => {
-    const prog = programs.find(p => p.id === s.programId);
+            ${students.length === 0 ? `
+              <tr>
+                <td colspan="5" style="text-align: center; padding: var(--space-8); color: var(--text-secondary);">
+                  No students registered yet
+                </td>
+              </tr>
+            ` : students.map(s => {
     return `
                 <tr>
                   <td>
@@ -91,11 +104,11 @@ export function renderNGOAllocation() {
                       </div>
                     </div>
                   </td>
-                  <td style="font-size: var(--font-sm);">${prog?.name || 'N/A'}</td>
-                  <td style="font-weight: 600;">$${s.totalReceived.toLocaleString()}</td>
+                  <td style="font-size: var(--font-sm);">Program</td>
+                  <td style="font-weight: 600;">$${(s.totalReceived || 0).toLocaleString()}</td>
                   <td>
-                    <span style="font-weight: 700; color: ${s.walletBalance > 0 ? 'var(--emerald-600)' : 'var(--text-tertiary)'};">
-                      $${s.walletBalance.toLocaleString()}
+                    <span style="font-weight: 700; color: ${(s.walletBalance || 0) > 0 ? 'var(--emerald-600)' : 'var(--text-tertiary)'};">
+                      $${(s.walletBalance || 0).toLocaleString()}
                     </span>
                   </td>
                   <td>

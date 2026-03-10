@@ -2,13 +2,15 @@
 // OpenScholar — Donor: Browse NGOs, Programs & Scholarships
 // ========================================
 
-import { ngos, programs, students } from '../../data/mock.js';
+import { getNGOs, getPrograms } from '../../data/mock.js';
 import { icon } from '../../icons.js';
 
-export function renderDonorBrowse() {
+export async function renderDonorBrowse() {
+  const ngos = await getNGOs();
+  const programs = await getPrograms();
+  
   const verifiedNgos = ngos.filter(n => n.status === 'verified');
   const activePrograms = programs.filter(p => p.status === 'active');
-  const activeStudents = students.filter(s => s.status === 'active');
 
   return `
     <div class="page-header animate-fade-in">
@@ -25,10 +27,6 @@ export function renderDonorBrowse() {
       <button class="browse-tab" data-tab="programs">
         ${icon('folder-open', 15)} Programs
         <span class="badge" style="background: var(--gray-200); color: var(--gray-600); margin-left: 2px;">${activePrograms.length}</span>
-      </button>
-      <button class="browse-tab" data-tab="scholarships">
-        ${icon('graduation-cap', 15)} Scholarships
-        <span class="badge" style="background: var(--gray-200); color: var(--gray-600); margin-left: 2px;">${activeStudents.length}</span>
       </button>
     </div>
 
@@ -107,38 +105,6 @@ export function renderDonorBrowse() {
               <div style="display: flex; justify-content: space-between; align-items: center; padding-top: var(--space-2); border-top: 1px solid var(--border-light); font-size: var(--font-xs); color: var(--text-tertiary);">
                 <span>${icon('users', 13)} ${p.studentsEnrolled} enrolled</span>
                 <span style="color: var(--teal-600);">${Math.max(0, 200 - p.studentsEnrolled)} spots left</span>
-              </div>
-            </div>
-          `;
-  }).join('')}
-      </div>
-    </div>
-
-    <!-- Scholarships Tab -->
-    <div id="browse-tab-scholarships" style="display: none;" class="animate-fade-in-up">
-      <div class="card-grid-3">
-        ${activeStudents.map((s, i) => {
-    const ngo = ngos.find(n => n.id === s.ngoId);
-    const prog = programs.find(p => p.id === s.programId);
-    return `
-            <div class="card stagger-${i + 1}" style="cursor: pointer;" onclick="window.location.hash='/donor/donate?student=${s.id}'">
-              <div style="display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3);">
-                <div class="table-avatar" style="background: ${ngo?.color || '#14b8a6'};">${s.name.charAt(0)}</div>
-                <div>
-                  <strong style="display: block; font-size: var(--font-sm);">${s.name}</strong>
-                  <span style="font-size: var(--font-xs); color: var(--text-tertiary);">Grade ${s.grade} · ${s.location}</span>
-                </div>
-              </div>
-              <div style="display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--font-xs); color: var(--text-secondary); margin-bottom: var(--space-3);">
-                <div style="display: flex; align-items: center; gap: var(--space-2);">
-                  ${icon('school', 13)} ${s.school}
-                </div>
-                <div style="display: flex; align-items: center; gap: var(--space-2);">
-                  ${icon('folder-open', 13)} ${prog?.name || 'N/A'}
-                </div>
-              </div>
-              <div style="padding-top: var(--space-2); border-top: 1px solid var(--border-light); text-align: right;">
-                <span class="btn btn-primary btn-sm">Support ${icon('arrow-right', 13)}</span>
               </div>
             </div>
           `;

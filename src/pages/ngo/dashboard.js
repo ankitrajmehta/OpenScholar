@@ -2,26 +2,42 @@
 // OpenScholar — NGO: Dashboard
 // ========================================
 
-import { programs, students, invoices, donations, ngos } from '../../data/mock.js';
+import { getNGODashboard, getNGOPrograms, getNGOStudents, getNGOInvoices, getDonations } from '../../data/mock.js';
 import { icon } from '../../icons.js';
 
-export function renderNGODashboard() {
-  const ngo = ngos.find(n => n.id === 'ngo-1');
-  const myPrograms = programs.filter(p => p.ngoId === 'ngo-1');
-  const myStudents = students.filter(s => s.ngoId === 'ngo-1');
-  const myInvoices = invoices.filter(i => i.ngoId === 'ngo-1');
-  const myDonations = donations.filter(d => d.ngoId === 'ngo-1');
+export async function renderNGODashboard() {
+  // API returns role-scoped data - no need to filter by ngo-1
+  const dashboard = await getNGODashboard();
+  const programs = await getNGOPrograms();
+  const students = await getNGOStudents();
+  const invoices = await getNGOInvoices();
+  const donations = await getDonations();
+  
+  // Handle both dashboard object and direct array responses
+  const myPrograms = Array.isArray(programs) ? programs : (dashboard?.programs || []);
+  const myStudents = Array.isArray(students) ? students : (dashboard?.students || []);
+  const myInvoices = Array.isArray(invoices) ? invoices : (dashboard?.invoices || []);
+  const myDonations = Array.isArray(donations) ? donations : (dashboard?.donations || []);
+  
   const totalReceived = myDonations.reduce((a, d) => a + d.amount, 0);
-  const totalAllocated = myPrograms.reduce((a, p) => a + p.allocated, 0);
+  const totalAllocated = myPrograms.reduce((a, p) => a + (p.allocated || 0), 0);
   const pendingInvoices = myInvoices.filter(i => i.status === 'pending').length;
+  
+  // Get NGO info from first program or use defaults
+  const ngoInfo = myPrograms[0] ? { 
+    name: 'Your NGO', 
+    location: 'Location', 
+    color: '#10b981', 
+    avatar: 'YO' 
+  } : { name: 'Your NGO', location: 'Location', color: '#10b981', avatar: 'YO' };
 
   return `
     <div class="page-header animate-fade-in">
       <div style="display: flex; align-items: center; gap: var(--space-4);">
-        <div class="ngo-card-avatar" style="background: ${ngo.color}; width: 56px; height: 56px; font-size: var(--font-2xl);">${ngo.avatar}</div>
+        <div class="ngo-card-avatar" style="background: ${ngoInfo.color}; width: 56px; height: 56px; font-size: var(--font-2xl);">${ngoInfo.avatar}</div>
         <div>
-          <h1>${ngo.name}</h1>
-          <p>${icon('map-pin', 14)} ${ngo.location} · <span class="badge badge-verified">${icon('check-circle', 12)} Verified</span></p>
+          <h1>${ngoInfo.name}</h1>
+          <p>${icon('map-pin', 14)} ${ngoInfo.location} · <span class="badge badge-verified">${icon('check-circle', 12)} Verified</span></p>
         </div>
       </div>
     </div>
@@ -66,8 +82,14 @@ export function renderNGODashboard() {
         <a href="#/ngo/programs" class="btn btn-secondary btn-sm">View All ${icon('arrow-right', 14)}</a>
       </div>
       <div style="display: flex; flex-direction: column; gap: var(--space-5);">
-        ${myPrograms.map(p => {
-    const pct = ((p.allocated / p.totalBudget) * 100).toFixed(0);
+        ${myPrograms.length === 0 ? `
+          <div class="empty-state">
+            ${icon('folder-open', 48)}
+            <h3>No Programs Yet</h3>
+            <p>Create your first program to start receiving donations</p>
+          </div>
+        ` : myPrograms.map(p => {
+    const pct = p.totalBudget ? ((p.allocated / p.totalBudget) * 100).toFixed(0) : 0;
     return `
             <div style="padding: var(--space-5); border: 1px solid var(--border-light); border-radius: var(--radius-md);">
               <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-3);">
@@ -75,13 +97,13 @@ export function renderNGODashboard() {
                   <strong style="font-size: var(--font-base);">${p.name}</strong>
                   <span class="badge badge-${p.status === 'active' ? 'active' : 'completed'}" style="margin-left: var(--space-2);">${p.status}</span>
                 </div>
-                <span style="font-size: var(--font-sm); color: var(--text-secondary);">${icon('users', 14)} ${p.studentsEnrolled} students</span>
+                <span style="font-size: var(--font-sm); color: var(--text-secondary);">${icon('users', 14)} ${p.studentsEnrolled || 0} students</span>
               </div>
               <div class="progress-bar" style="margin-bottom: var(--space-2);">
                 <div class="progress-bar-fill ${p.status === 'active' ? 'emerald' : 'blue'}" style="width: ${pct}%;"></div>
               </div>
               <div style="display: flex; justify-content: space-between; font-size: var(--font-xs); color: var(--text-tertiary);">
-                <span>$${p.allocated.toLocaleString()} / $${p.totalBudget.toLocaleString()} allocated</span>
+                <span>$${(p.allocated || 0).toLocaleString()} / $${(p.totalBudget || 0).toLocaleString()} allocated</span>
                 <span>${pct}%</span>
               </div>
             </div>
@@ -99,13 +121,18 @@ export function renderNGODashboard() {
             <tr><th>Date</th><th>Donor</th><th>Program</th><th>Amount</th></tr>
           </thead>
           <tbody>
-            ${myDonations.map(d => {
-    const prog = d.programId ? programs.find(p => p.id === d.programId) : null;
+            ${myDonations.length === 0 ? `
+              <tr>
+                <td colspan="4" style="text-align: center; padding: var(--space-8); color: var(--text-secondary);">
+                  No donations received yet
+                </td>
+              </tr>
+            ` : myDonations.map(d => {
     return `
                 <tr>
                   <td>${new Date(d.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</td>
                   <td style="font-weight: 500;">Anonymous Donor</td>
-                  <td>${prog ? prog.name : 'General Fund'}</td>
+                  <td>${d.programId ? 'Program' : 'General Fund'}</td>
                   <td style="font-weight: 700; color: var(--emerald-600);">+$${d.amount.toLocaleString()}</td>
                 </tr>
               `;

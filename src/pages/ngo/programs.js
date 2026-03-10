@@ -2,11 +2,12 @@
 // OpenScholar — NGO: Programs Management
 // ========================================
 
-import { programs, ngos } from '../../data/mock.js';
+import { getNGOPrograms } from '../../data/mock.js';
 import { icon } from '../../icons.js';
 
-export function renderNGOPrograms() {
-  const myPrograms = programs.filter(p => p.ngoId === 'ngo-1');
+export async function renderNGOPrograms() {
+  // API returns role-scoped data - no need to filter by ngo-1
+  const programs = await getNGOPrograms();
 
   return `
     <div class="page-header animate-fade-in">
@@ -18,8 +19,14 @@ export function renderNGOPrograms() {
     </div>
 
     <div class="card-grid animate-fade-in-up">
-      ${myPrograms.map((p, i) => {
-    const pct = ((p.allocated / p.totalBudget) * 100).toFixed(0);
+      ${programs.length === 0 ? `
+        <div class="empty-state">
+          ${icon('folder-open', 48)}
+          <h3>No Programs Yet</h3>
+          <p>Create your first scholarship program</p>
+        </div>
+      ` : programs.map((p, i) => {
+    const pct = p.totalBudget ? ((p.allocated / p.totalBudget) * 100).toFixed(0) : 0;
     return `
           <div class="card stagger-${i + 1}">
             <div style="display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: var(--space-4);">
@@ -28,17 +35,17 @@ export function renderNGOPrograms() {
             </div>
             <p style="font-size: var(--font-sm); color: var(--text-secondary); margin-bottom: var(--space-4); line-height: 1.7;">${p.description}</p>
             <div style="display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-5);">
-              ${p.categories.map(c => `<span class="badge" style="background: var(--navy-100); color: var(--navy-600);">${c}</span>`).join('')}
+              ${(p.categories || []).map(c => `<span class="badge" style="background: var(--navy-100); color: var(--navy-600);">${c}</span>`).join('')}
             </div>
             <div style="margin-bottom: var(--space-3);">
               <div style="display: flex; justify-content: space-between; font-size: var(--font-xs); color: var(--text-tertiary); margin-bottom: var(--space-2);">
-                <span>Budget: $${p.allocated.toLocaleString()} / $${p.totalBudget.toLocaleString()}</span>
+                <span>Budget: $${(p.allocated || 0).toLocaleString()} / $${(p.totalBudget || 0).toLocaleString()}</span>
                 <span>${pct}%</span>
               </div>
               <div class="progress-bar"><div class="progress-bar-fill ${p.status === 'active' ? 'emerald' : 'blue'}" style="width: ${pct}%;"></div></div>
             </div>
             <div style="display: flex; justify-content: space-between; align-items: center; padding-top: var(--space-4); border-top: 1px solid var(--border-light); font-size: var(--font-sm); color: var(--text-secondary);">
-              <span>${icon('users', 14)} ${p.studentsEnrolled} students</span>
+              <span>${icon('users', 14)} ${p.studentsEnrolled || 0} students</span>
               <button class="btn btn-secondary btn-sm">${icon('eye', 14)} Details</button>
             </div>
           </div>

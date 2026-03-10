@@ -2,10 +2,14 @@
 // OpenScholar — Public Dashboard
 // ========================================
 
-import { platformStats, recentActivity, ngos, programs } from '../data/mock.js';
+import { getPlatformStats, getRecentActivity, getNGOs, relativeTime } from '../data/mock.js';
 import { icon } from '../icons.js';
 
-export function renderPublicDashboard() {
+export async function renderPublicDashboard() {
+  const platformStats = await getPlatformStats();
+  const recentActivity = await getRecentActivity();
+  const ngos = await getNGOs();
+  
   const verifiedNgos = ngos.filter(n => n.status === 'verified');
   const utilizationPct = ((platformStats.fundsUtilized / platformStats.totalDonations) * 100).toFixed(1);
 
@@ -116,7 +120,7 @@ export function renderPublicDashboard() {
             <div class="activity-dot ${a.color}"></div>
             <div class="activity-content">
               <p>${a.text}</p>
-              <time>${a.time}</time>
+              <time>${relativeTime(a.time)}</time>
             </div>
           </div>
         `).join('')}

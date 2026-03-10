@@ -2,12 +2,12 @@
 // OpenScholar — System Admin: Verify NGOs
 // ========================================
 
-import { ngos } from '../../data/mock.js';
+import { getAdminNGOs } from '../../data/mock.js';
 import { icon } from '../../icons.js';
 
-export function renderVerifyNGOs() {
+export async function renderVerifyNGOs() {
+  const ngos = await getAdminNGOs();
   const pendingNgos = ngos.filter(n => n.status === 'pending');
-  const allNgos = ngos;
 
   return `
     <div class="page-header animate-fade-in">
@@ -17,7 +17,7 @@ export function renderVerifyNGOs() {
 
     <div class="tabs animate-fade-in">
       <button class="tab active" data-tab="pending-ngos">${icon('clock', 14)} Pending (${pendingNgos.length})</button>
-      <button class="tab" data-tab="all-ngos">${icon('building-2', 14)} All NGOs (${allNgos.length})</button>
+      <button class="tab" data-tab="all-ngos">${icon('building-2', 14)} All NGOs (${ngos.length})</button>
     </div>
 
     <!-- Pending NGOs -->
@@ -85,7 +85,7 @@ export function renderVerifyNGOs() {
         <table class="data-table">
           <thead><tr><th>Organization</th><th>Location</th><th>Registered</th><th>Status</th><th>Total Funded</th><th>Actions</th></tr></thead>
           <tbody>
-            ${allNgos.map(ngo => `
+            ${ngos.map(ngo => `
               <tr>
                 <td>
                   <div class="table-user">

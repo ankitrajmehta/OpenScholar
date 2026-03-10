@@ -2,10 +2,13 @@
 // OpenScholar — System Admin: Dashboard
 // ========================================
 
-import { ngos, students, platformStats } from '../../data/mock.js';
+import { getAdminNGOs, getPlatformStats } from '../../data/mock.js';
 import { icon } from '../../icons.js';
 
-export function renderAdminDashboard() {
+export async function renderAdminDashboard() {
+  const ngos = await getAdminNGOs();
+  const platformStats = await getPlatformStats();
+  
   const pendingNgos = ngos.filter(n => n.status === 'pending').length;
   const rejectedNgos = ngos.filter(n => n.status === 'rejected').length;
 

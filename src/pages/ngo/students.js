@@ -2,11 +2,13 @@
 // OpenScholar — NGO: Students Management
 // ========================================
 
-import { students, programs, ngos } from '../../data/mock.js';
+import { getNGOStudents, getNGOPrograms } from '../../data/mock.js';
 import { icon } from '../../icons.js';
 
-export function renderNGOStudents() {
-  const myStudents = students.filter(s => s.ngoId === 'ngo-1');
+export async function renderNGOStudents() {
+  // API returns role-scoped data - no need to filter by ngo-1
+  const students = await getNGOStudents();
+  const programs = await getNGOPrograms();
 
   return `
     <div class="page-header animate-fade-in">
@@ -24,7 +26,13 @@ export function renderNGOStudents() {
           <tr><th>Student</th><th>School</th><th>Program</th><th>Scholarship ID</th><th>Wallet</th><th>Status</th><th>Actions</th></tr>
         </thead>
         <tbody>
-          ${myStudents.map(s => {
+          ${students.length === 0 ? `
+            <tr>
+              <td colspan="7" style="text-align: center; padding: var(--space-8); color: var(--text-secondary);">
+                No students registered yet
+              </td>
+            </tr>
+          ` : students.map(s => {
     const prog = programs.find(p => p.id === s.programId);
     return `
               <tr>
@@ -40,11 +48,11 @@ export function renderNGOStudents() {
                 <td style="font-size: var(--font-sm);">${s.school}</td>
                 <td style="font-size: var(--font-sm);">${prog?.name || 'N/A'}</td>
                 <td><code style="font-size: var(--font-xs); background: var(--navy-100); padding: 2px 8px; border-radius: var(--radius-sm);">${s.scholarshipId}</code></td>
-                <td style="font-weight: 600;">$${s.walletBalance.toLocaleString()}</td>
+                <td style="font-weight: 600;">$${(s.walletBalance || 0).toLocaleString()}</td>
                 <td><span class="badge badge-${s.status === 'active' ? 'verified' : 'completed'}">${s.status}</span></td>
                 <td>
                   <div class="table-actions">
-                    <button class="btn btn-secondary btn-sm" onclick="document.getElementById('id-card-modal').style.display='block'; document.getElementById('id-card-name').textContent='${s.name}'; document.getElementById('id-card-number').textContent='${s.scholarshipId}'; document.getElementById('id-card-program').textContent='${prog?.name || ''}'; document.getElementById('id-card-school').textContent='${s.school}'; document.getElementById('id-card-grade').textContent='Grade ${s.grade}';">${icon('eye', 14)} View ID</button>
+                    <button class="btn btn-secondary btn-sm">${icon('eye', 14)} View ID</button>
                   </div>
                 </td>
               </tr>

@@ -2,13 +2,16 @@
 // OpenScholar — NGO: Invoices Review
 // ========================================
 
-import { invoices, schools, programs } from '../../data/mock.js';
+import { getNGOInvoices, getPrograms } from '../../data/mock.js';
 import { icon } from '../../icons.js';
 
-export function renderNGOInvoices() {
-  const myInvoices = invoices.filter(i => i.ngoId === 'ngo-1');
-  const pending = myInvoices.filter(i => i.status === 'pending');
-  const approved = myInvoices.filter(i => i.status === 'approved');
+export async function renderNGOInvoices() {
+  // API returns role-scoped data - no need to filter by ngo-1
+  const invoices = await getNGOInvoices();
+  const programs = await getPrograms();
+  
+  const pending = invoices.filter(i => i.status === 'pending');
+  const approved = invoices.filter(i => i.status === 'approved');
 
   return `
     <div class="page-header animate-fade-in">
@@ -47,7 +50,7 @@ export function renderNGOInvoices() {
           </div>
           <div style="background: var(--surface-secondary); border-radius: var(--radius-md); padding: var(--space-4); margin-bottom: var(--space-5);">
             <div style="font-size: var(--font-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-tertiary); margin-bottom: var(--space-3);">Line Items</div>
-            ${inv.items.map(item => `
+            ${(inv.items || []).map(item => `
               <div style="display: flex; justify-content: space-between; padding: var(--space-2) 0; font-size: var(--font-sm);">
                 <span>${item.desc}</span>
                 <strong>$${item.amount.toLocaleString()}</strong>
@@ -70,13 +73,19 @@ export function renderNGOInvoices() {
         <table class="data-table">
           <thead><tr><th>School</th><th>Category</th><th>Amount</th><th>Submitted</th><th>Approved</th><th>Status</th></tr></thead>
           <tbody>
-            ${approved.map(inv => `
+            ${approved.length === 0 ? `
+              <tr>
+                <td colspan="6" style="text-align: center; padding: var(--space-8); color: var(--text-secondary);">
+                  No approved invoices yet
+                </td>
+              </tr>
+            ` : approved.map(inv => `
               <tr>
                 <td style="font-weight: 500;">${inv.schoolName}</td>
                 <td><span class="badge" style="background: var(--navy-100); color: var(--navy-600);">${inv.category}</span></td>
                 <td style="font-weight: 700;">$${inv.amount.toLocaleString()}</td>
                 <td style="font-size: var(--font-sm);">${new Date(inv.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</td>
-                <td style="font-size: var(--font-sm);">${new Date(inv.approvedDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</td>
+                <td style="font-size: var(--font-sm);">${inv.approvedDate ? new Date(inv.approvedDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '-'}</td>
                 <td><span class="badge badge-verified">${icon('check-circle', 12)} Approved</span></td>
               </tr>
             `).join('')}

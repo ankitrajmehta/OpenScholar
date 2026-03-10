@@ -2,11 +2,16 @@
 // OpenScholar — Donor: Track Funds
 // ========================================
 
-import { donations, ngos, programs, students } from '../../data/mock.js';
+import { getDonations, getNGOs, getPrograms } from '../../data/mock.js';
 import { icon } from '../../icons.js';
 
-export function renderDonorTrack() {
-  const myDonations = donations.filter(d => d.donorId === 'donor-1');
+export async function renderDonorTrack() {
+  const donations = await getDonations();
+  const ngos = await getNGOs();
+  const programs = await getPrograms();
+  
+  // API already returns only this donor's donations - no filtering needed
+  const myDonations = donations;
   const totalDonated = myDonations.reduce((acc, d) => acc + d.amount, 0);
 
   return `
@@ -54,11 +59,16 @@ export function renderDonorTrack() {
             </tr>
           </thead>
           <tbody>
-            ${myDonations.map(d => {
+            ${myDonations.length === 0 ? `
+              <tr>
+                <td colspan="5" style="text-align: center; padding: var(--space-8); color: var(--text-secondary);">
+                  No donations yet. <a href="#/donor/browse">Browse NGOs</a> to make your first donation.
+                </td>
+              </tr>
+            ` : myDonations.map(d => {
     const ngo = ngos.find(n => n.id === d.ngoId);
     const prog = d.programId ? programs.find(p => p.id === d.programId) : null;
-    const stu = d.studentId ? students.find(s => s.id === d.studentId) : null;
-    const recipient = stu ? stu.name : (prog ? prog.name : ngo?.name);
+    const recipient = prog ? prog.name : ngo?.name;
     return `
                 <tr>
                   <td>${new Date(d.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</td>

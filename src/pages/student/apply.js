@@ -2,10 +2,13 @@
 // OpenScholar — Student: Apply for Scholarship
 // ========================================
 
-import { programs, ngos } from '../../data/mock.js';
+import { getPrograms, getNGOs } from '../../data/mock.js';
 import { icon } from '../../icons.js';
 
-export function renderStudentApply() {
+export async function renderStudentApply() {
+  const programs = await getPrograms();
+  const ngos = await getNGOs();
+  
   const activePrograms = programs.filter(p => p.status === 'active');
 
   return `
@@ -16,9 +19,15 @@ export function renderStudentApply() {
 
     <!-- Available Programs -->
     <div class="card-grid animate-fade-in-up" style="margin-bottom: var(--space-8);">
-      ${activePrograms.map((p, i) => {
+      ${activePrograms.length === 0 ? `
+        <div class="empty-state">
+          ${icon('folder-open', 48)}
+          <h3>No Programs Available</h3>
+          <p>Check back later for new scholarship opportunities</p>
+        </div>
+      ` : activePrograms.map((p, i) => {
     const ngo = ngos.find(n => n.id === p.ngoId);
-    const spotsLeft = Math.max(0, 200 - p.studentsEnrolled);
+    const spotsLeft = Math.max(0, 200 - (p.studentsEnrolled || 0));
     return `
           <div class="card stagger-${i + 1}">
             <div style="display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4);">
@@ -30,7 +39,7 @@ export function renderStudentApply() {
             </div>
             <p style="font-size: var(--font-sm); color: var(--text-secondary); margin-bottom: var(--space-4); line-height: 1.7;">${p.description}</p>
             <div style="display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4);">
-              ${p.categories.map(c => `<span class="badge" style="background: var(--navy-100); color: var(--navy-600);">${c}</span>`).join('')}
+              ${(p.categories || []).map(c => `<span class="badge" style="background: var(--navy-100); color: var(--navy-600);">${c}</span>`).join('')}
             </div>
             <div style="display: flex; justify-content: space-between; align-items: center; padding-top: var(--space-3); border-top: 1px solid var(--border-light);">
               <span style="font-size: var(--font-sm); color: ${spotsLeft < 30 ? 'var(--amber-600)' : 'var(--text-secondary)'};">

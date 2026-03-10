@@ -2,10 +2,13 @@
 // OpenScholar — Donor: Donation Flow
 // ========================================
 
-import { ngos, programs, students } from '../../data/mock.js';
+import { getNGOs, getPrograms } from '../../data/mock.js';
 import { icon } from '../../icons.js';
 
-export function renderDonate() {
+export async function renderDonate() {
+  const ngos = await getNGOs();
+  const programs = await getPrograms();
+  
   const verifiedNgos = ngos.filter(n => n.status === 'verified');
 
   return `
