@@ -1,7 +1,16 @@
-import { platformStats } from '../data/mock.js';
+import { getPlatformStats } from '../data/mock.js';
 import { icon } from '../icons.js';
 
-export function renderLanding() {
+export async function renderLanding() {
+  const platformStats = await getPlatformStats();
+  
+  if (!platformStats.totalDonations) {
+    platformStats.totalDonations = 0;
+    platformStats.totalStudents = 0;
+    platformStats.totalNGOs = 0;
+    platformStats.totalSchools = 0;
+  }
+  
   return `
     <div class="landing">
       <!-- Hero -->

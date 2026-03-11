@@ -67,7 +67,8 @@ async function renderPage(route) {
 
     if (isFullPage) {
         if (route === '/') {
-            app.innerHTML = renderNavbar(currentRole, onRoleChange, true) + renderLanding();
+            const landingContent = await renderLanding();
+            app.innerHTML = renderNavbar(currentRole, onRoleChange, true) + landingContent;
         } else if (route === '/public-dashboard') {
             const dashboardContent = await renderPublicDashboard();
             app.innerHTML = `
